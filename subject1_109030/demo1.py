@@ -15,6 +15,7 @@ CROP = True
 
 here = Path(__file__).resolve().parent
 img = nib.load(here / "mch_asy_10930_lsq6.mnc")
+img = nib.as_closest_canonical(img)
 clean = np.clip(img.get_fdata(dtype=np.float32), 0, None)
 
 if CROP:
@@ -40,11 +41,14 @@ for level in NOISE_LEVELS:
         rows.append((f"BM4D {level}%\nPSNR {psnr(clean, den):.1f} dB", den))
 
 n = len(rows)
-fig, axes = plt.subplots(1, n, figsize=(3 * n, 3.4))
-for ax, (title, vol) in zip(axes, rows):
-    ax.imshow(vol[:, :, mid].T, cmap="gray", origin="lower", vmin=0, vmax=vmax)
-    ax.set_title(title, fontsize=9)
-    ax.axis("off")
+cx, cy, cz = (s // 2 for s in clean.shape)
+fig, axes = plt.subplots(3, n, figsize=(3 * n, 9))
+for col, (title, vol) in enumerate(rows):
+    views = [vol[cx, :, :], vol[:, cy, :], vol[:, :, cz]]  # sagittal, coronal, axial
+    for row, v in enumerate(views):
+        axes[row, col].imshow(v.T, cmap="gray", origin="lower", vmin=0, vmax=vmax)
+        axes[row, col].axis("off")
+    axes[0, col].set_title(title, fontsize=9)
 fig.tight_layout()
 fig.savefig(here / "comparison.png", dpi=150)
 plt.show()
